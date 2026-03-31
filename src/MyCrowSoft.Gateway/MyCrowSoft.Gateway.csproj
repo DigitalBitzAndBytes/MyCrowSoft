@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>MyCrowSoft.Gateway</RootNamespace>
+    <PackageId>MyCrowSoft.Gateway</PackageId>
+    <Description>MyCrowSoft Gateway — WebSocket control plane, cron scheduler, health checks, WebChat UI.</Description>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Quartz" Version="3.13.0" />
+    <PackageReference Include="Serilog.AspNetCore" Version="8.0.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MyCrowSoft.Core\MyCrowSoft.Core.csproj" />
+    <ProjectReference Include="..\MyCrowSoft.Channels\MyCrowSoft.Channels.csproj" />
+    <ProjectReference Include="..\MyCrowSoft.Skills\MyCrowSoft.Skills.csproj" />
+    <ProjectReference Include="..\MyCrowSoft.Tools\MyCrowSoft.Tools.csproj" />
+  </ItemGroup>
+</Project>

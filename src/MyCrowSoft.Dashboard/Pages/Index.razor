@@ -1,0 +1,146 @@
+@page "/"
+@inject DashboardState State
+@implements IDisposable
+
+<div class="page-header">
+    <h1>Dashboard</h1>
+    <span class="subtitle">@State.Config.Agent.Name — @State.Config.Agent.Model</span>
+</div>
+
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-value">@_sessions.Count</div>
+        <div class="stat-label">Active Sessions</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">@_channels.Count(c => c.IsConnected)</div>
+        <div class="stat-label">Channels Online</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">@_skills.Count</div>
+        <div class="stat-label">Skills Loaded</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">@FormatCost()</div>
+        <div class="stat-label">Est. Cost Today</div>
+    </div>
+</div>
+
+<!-- Channel Status -->
+<div class="card">
+    <div class="card-header">
+        <h2>Channel Status</h2>
+    </div>
+    <div class="card-body">
+        @if (_channels.Any())
+        {
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Channel</th>
+                        <th>Status</th>
+                        <th>Sent</th>
+                        <th>Received</th>
+                        <th>Last Activity</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var ch in _channels)
+                    {
+                        <tr>
+                            <td class="channel-name">@ch.ChannelId</td>
+                            <td>
+                                <span class="badge @(ch.IsConnected ? "badge-ok" : "badge-err")">
+                                    @(ch.IsConnected ? "Connected" : "Disconnected")
+                                </span>
+                            </td>
+                            <td>@ch.MessagesSent</td>
+                            <td>@ch.MessagesReceived</td>
+                            <td>@(ch.LastMessageAt?.ToString("HH:mm:ss") ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <p class="empty-state">No channels configured. Add channels in <a href="config">Config</a>.</p>
+        }
+    </div>
+</div>
+
+<!-- Recent Sessions -->
+<div class="card">
+    <div class="card-header">
+        <h2>Recent Sessions</h2>
+        <a href="sessions" class="link-subtle">View all →</a>
+    </div>
+    <div class="card-body">
+        @if (_sessions.Any())
+        {
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Session</th>
+                        <th>Type</th>
+                        <th>Messages</th>
+                        <th>Tokens</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in _sessions.Take(10))
+                    {
+                        var usage = State.GetUsage(s.SessionId);
+                        <tr>
+                            <td>
+                                @if (s.IsMain) { <span class="badge badge-main">★</span> }
+                                @s.SessionId
+                            </td>
+                            <td>@s.Type</td>
+                            <td>@s.GetHistory().Count</td>
+                            <td>@usage.TotalTokens.ToString("N0")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <p class="empty-state">No active sessions.</p>
+        }
+    </div>
+</div>
+
+@code {
+    private IReadOnlyList<ICrowSession> _sessions = [];
+    private IReadOnlyList<ChannelStatus> _channels = [];
+    private IReadOnlyList<ICrowSkill> _skills = [];
+    private System.Threading.Timer? _refreshTimer;
+
+    protected override void OnInitialized()
+    {
+        Refresh();
+        State.OnChange += StateHasChanged;
+        _refreshTimer = new System.Threading.Timer(_ => InvokeAsync(() => { Refresh(); StateHasChanged(); }), null, 5000, 5000);
+    }
+
+    private void Refresh()
+    {
+        _sessions = State.GetSessions();
+        _channels = State.GetChannelStatuses();
+        _skills = State.GetSkills();
+    }
+
+    private string FormatCost()
+    {
+        var total = State.GetAllUsage().Values.Sum(u => u.EstimatedCostUsd);
+        return total < 0.01 ? "$0.00" : $"${total:F2}";
+    }
+
+    public void Dispose()
+    {
+        State.OnChange -= StateHasChanged;
+        _refreshTimer?.Dispose();
+    }
+}

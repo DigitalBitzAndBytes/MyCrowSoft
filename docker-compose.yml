@@ -1,0 +1,20 @@
+services:
+  mycrowsoft:
+    build: .
+    container_name: mycrow
+    restart: unless-stopped
+    ports:
+      - "18789:18789"
+    volumes:
+      - mycrowsoft-data:/data
+    environment:
+      - MYCROWSOFT_HOME=/data
+      - ASPNETCORE_URLS=http://+:18789
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:18789/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  mycrowsoft-data:

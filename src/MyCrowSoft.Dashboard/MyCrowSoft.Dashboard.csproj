@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>MyCrowSoft.Dashboard</RootNamespace>
+    <PackageId>MyCrowSoft.Dashboard</PackageId>
+    <Description>MyCrowSoft Blazor Dashboard — admin UI for managing agents, channels, sessions, skills, and chat.</Description>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MyCrowSoft.Core\MyCrowSoft.Core.csproj" />
+    <ProjectReference Include="..\MyCrowSoft.Gateway\MyCrowSoft.Gateway.csproj" />
+  </ItemGroup>
+</Project>

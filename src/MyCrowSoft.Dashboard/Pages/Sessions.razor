@@ -1,0 +1,116 @@
+@page "/sessions"
+@inject DashboardState State
+@implements IDisposable
+
+<div class="page-header">
+    <h1>Sessions</h1>
+    <span class="subtitle">@_sessions.Count active</span>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        @if (_sessions.Any())
+        {
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Session ID</th>
+                        <th>Type</th>
+                        <th>Messages</th>
+                        <th>Thinking</th>
+                        <th>Model</th>
+                        <th>Tokens (in/out)</th>
+                        <th>Cost</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in _sessions)
+                    {
+                        var usage = State.GetUsage(s.SessionId);
+                        <tr class="@(s.IsMain ? "row-highlight" : "")">
+                            <td>
+                                @if (s.IsMain) { <span class="badge badge-main">★</span> }
+                                <a href="/chat">@s.SessionId</a>
+                            </td>
+                            <td><span class="badge badge-type">@s.Type</span></td>
+                            <td>@s.GetHistory().Count</td>
+                            <td>@s.Settings.ThinkingLevel</td>
+                            <td class="mono">@(s.Settings.ModelOverride ?? "default")</td>
+                            <td class="mono">@usage.TotalInputTokens.ToString("N0") / @usage.TotalOutputTokens.ToString("N0")</td>
+                            <td class="mono">$@usage.EstimatedCostUsd.ToString("F4")</td>
+                            <td>
+                                <button class="btn btn-sm btn-secondary" @onclick="() => ResetSession(s)">Reset</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <p class="empty-state">No active sessions. Send a message to create one.</p>
+        }
+    </div>
+</div>
+
+@if (_selectedSession is not null)
+{
+    <div class="card">
+        <div class="card-header">
+            <h2>Session: @_selectedSession.SessionId</h2>
+        </div>
+        <div class="card-body">
+            <div class="session-history">
+                @foreach (var msg in _selectedSession.GetHistory().TakeLast(20))
+                {
+                    <div class="history-msg">
+                        <span class="history-sender">@msg.SenderId</span>
+                        <span class="history-content">@(msg.Content.Length > 200 ? msg.Content[..200] + "…" : msg.Content)</span>
+                        <span class="history-time">@msg.Timestamp.ToString("HH:mm:ss")</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private IReadOnlyList<ICrowSession> _sessions = [];
+    private ICrowSession? _selectedSession;
+    private System.Threading.Timer? _timer;
+
+    protected override void OnInitialized()
+    {
+        _sessions = State.GetSessions();
+        State.OnChange += Refresh;
+        _timer = new System.Threading.Timer(_ => InvokeAsync(Refresh), null, 3000, 3000);
+    }
+
+    private void Refresh()
+    {
+        _sessions = State.GetSessions();
+        StateHasChanged();
+    }
+
+    private void ResetSession(ICrowSession session)
+    {
+        session.Reset();
+        Refresh();
+    }
+
+    public void Dispose()
+    {
+        State.OnChange -= Refresh;
+        _timer?.Dispose();
+    }
+}
+
+@functions {
+    // Extension helper for truncation in Razor
+    static class StringExt
+    {
+        public static string Truncate(string s, int max) =>
+            s.Length <= max ? s : s[..max] + "…";
+    }
+}

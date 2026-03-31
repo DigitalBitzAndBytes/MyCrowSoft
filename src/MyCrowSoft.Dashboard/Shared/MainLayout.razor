@@ -1,0 +1,52 @@
+@inherits LayoutComponentBase
+
+<div class="layout">
+    <nav class="sidebar">
+        <div class="sidebar-brand">
+            <span class="brand-icon">🐦‍⬛</span>
+            <span class="brand-text">MyCrowSoft</span>
+        </div>
+
+        <div class="nav-section">
+            <NavLink class="nav-item" href="" Match="NavLinkMatch.All">
+                <span class="nav-icon">◉</span>
+                <span>Dashboard</span>
+            </NavLink>
+            <NavLink class="nav-item" href="chat">
+                <span class="nav-icon">💬</span>
+                <span>Chat</span>
+            </NavLink>
+            <NavLink class="nav-item" href="sessions">
+                <span class="nav-icon">⊞</span>
+                <span>Sessions</span>
+            </NavLink>
+            <NavLink class="nav-item" href="channels">
+                <span class="nav-icon">📡</span>
+                <span>Channels</span>
+            </NavLink>
+            <NavLink class="nav-item" href="skills">
+                <span class="nav-icon">⚡</span>
+                <span>Skills</span>
+            </NavLink>
+            <NavLink class="nav-item" href="usage">
+                <span class="nav-icon">📊</span>
+                <span>Usage</span>
+            </NavLink>
+            <NavLink class="nav-item" href="config">
+                <span class="nav-icon">⚙</span>
+                <span>Config</span>
+            </NavLink>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="gateway-status">
+                <span class="status-dot connected"></span>
+                <span>Gateway Online</span>
+            </div>
+        </div>
+    </nav>
+
+    <main class="content">
+        @Body
+    </main>
+</div>

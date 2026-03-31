@@ -1,0 +1,17 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.DotSettings
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+/dist/
+/publish/
+*.db
+*.db-journal
+appsettings.*.json
+!appsettings.json

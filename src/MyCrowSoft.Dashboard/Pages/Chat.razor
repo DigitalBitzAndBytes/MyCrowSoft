@@ -1,0 +1,117 @@
+@page "/chat"
+@inject DashboardState State
+
+<div class="page-header">
+    <h1>Chat</h1>
+    <div class="header-actions">
+        <select class="select-input" @bind="_selectedSession">
+            <option value="main">main</option>
+            @foreach (var s in State.GetSessions().Where(s => !s.IsMain))
+            {
+                <option value="@s.SessionId">@s.SessionId</option>
+            }
+        </select>
+        <button class="btn btn-secondary" @onclick="ClearHistory">Clear</button>
+    </div>
+</div>
+
+<div class="chat-container">
+    <div class="chat-messages" @ref="_messagesRef">
+        @foreach (var msg in _history)
+        {
+            var isUser = msg.SenderId != "agent" && msg.SenderId != State.Config.Agent.Name;
+            <div class="chat-bubble @(isUser ? "user" : "assistant")">
+                <div class="bubble-sender">@(isUser ? "You" : State.Config.Agent.Name)</div>
+                <div class="bubble-content">@msg.Content</div>
+                <div class="bubble-time">@msg.Timestamp.ToString("HH:mm")</div>
+            </div>
+        }
+
+        @if (_isTyping)
+        {
+            <div class="chat-bubble assistant typing">
+                <div class="typing-dots">
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="chat-input-area">
+        <textarea class="chat-input"
+                  @bind="_inputText"
+                  @onkeydown="HandleKeyDown"
+                  placeholder="Message @State.Config.Agent.Name..."
+                  rows="1"></textarea>
+        <button class="btn btn-primary send-btn" @onclick="SendMessage" disabled="@(_isSending)">
+            @(_isSending ? "..." : "→")
+        </button>
+    </div>
+</div>
+
+@code {
+    private string _selectedSession = "main";
+    private string _inputText = "";
+    private bool _isTyping;
+    private bool _isSending;
+    private IReadOnlyList<CrowMessage> _history = [];
+    private ElementReference _messagesRef;
+
+    protected override void OnInitialized()
+    {
+        LoadHistory();
+    }
+
+    private void LoadHistory()
+    {
+        var session = State.GetSessions().FirstOrDefault(s => s.SessionId == _selectedSession);
+        _history = session?.GetHistory() ?? [];
+    }
+
+    private async Task SendMessage()
+    {
+        if (string.IsNullOrWhiteSpace(_inputText)) return;
+
+        _isSending = true;
+        _isTyping = true;
+        StateHasChanged();
+
+        var msg = new CrowMessage
+        {
+            Id = Guid.NewGuid().ToString("N")[..8],
+            ConversationId = _selectedSession,
+            SenderId = "dashboard_user",
+            Channel = "dashboard",
+            Content = _inputText,
+        };
+
+        // Add to session
+        var session = State.GetSessions().FirstOrDefault(s => s.SessionId == _selectedSession);
+        session?.AddMessage(msg);
+
+        _inputText = "";
+
+        // Simulate agent response delay (real impl would call CrowAgent.ProcessAsync)
+        await Task.Delay(500);
+
+        _isTyping = false;
+        _isSending = false;
+        LoadHistory();
+        StateHasChanged();
+    }
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !e.ShiftKey)
+        {
+            await SendMessage();
+        }
+    }
+
+    private void ClearHistory()
+    {
+        var session = State.GetSessions().FirstOrDefault(s => s.SessionId == _selectedSession);
+        session?.Reset();
+        LoadHistory();
+    }
+}

@@ -1,0 +1,146 @@
+@page "/skills"
+@inject DashboardState State
+
+<div class="page-header">
+    <h1>Skills</h1>
+    <span class="subtitle">@_skills.Count loaded</span>
+</div>
+
+<!-- Installed Skills -->
+<div class="card">
+    <div class="card-header">
+        <h2>Installed Skills</h2>
+    </div>
+    <div class="card-body">
+        <div class="skills-grid">
+            @foreach (var skill in _skills)
+            {
+                <div class="skill-card @(skill.IsEnabled ? "" : "disabled")">
+                    <div class="skill-header">
+                        <h3>@skill.Name</h3>
+                        <span class="badge badge-cat">@skill.Category</span>
+                    </div>
+                    <p class="skill-desc">@skill.Description</p>
+                    <div class="skill-footer">
+                        <label class="toggle">
+                            <input type="checkbox" checked="@skill.IsEnabled"
+                                   @onchange="() => ToggleSkill(skill)" />
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- CrowHub Browser -->
+<div class="card">
+    <div class="card-header">
+        <h2>CrowHub — Community Skills</h2>
+    </div>
+    <div class="card-body">
+        <div class="search-bar">
+            <input type="text" class="text-input" placeholder="Search skills on CrowHub..."
+                   @bind="_searchQuery" @onkeydown="HandleSearch" />
+            <button class="btn btn-primary" @onclick="SearchCrowHub">Search</button>
+        </div>
+
+        @if (_searchResults.Any())
+        {
+            <div class="skills-grid">
+                @foreach (var result in _searchResults)
+                {
+                    <div class="skill-card hub-skill">
+                        <div class="skill-header">
+                            <h3>@result.Name</h3>
+                            <span class="badge badge-cat">@result.Category</span>
+                        </div>
+                        <p class="skill-desc">@result.Description</p>
+                        <div class="skill-meta">
+                            <span>by @result.Author</span>
+                            <span>v@result.Version</span>
+                            <span>⭐ @result.Rating.ToString("F1")</span>
+                            <span>↓ @result.Downloads</span>
+                        </div>
+                        <div class="skill-footer">
+                            <button class="btn btn-sm btn-primary" @onclick="() => InstallSkill(result)">
+                                Install
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else if (_hasSearched)
+        {
+            <p class="empty-state">No skills found for "@_searchQuery".</p>
+        }
+    </div>
+</div>
+
+<!-- Workspace Skills -->
+<div class="card">
+    <div class="card-header">
+        <h2>Workspace Skills</h2>
+    </div>
+    <div class="card-body">
+        <p class="help-text">
+            Drop <code>.cs</code> files in <code>~/.mycrowsoft/workspace/skills/</code> — they're compiled and loaded automatically.
+        </p>
+        <pre class="code-block"><code>// Example: ~/.mycrowsoft/workspace/skills/GreetSkill.cs
+using MyCrowSoft.Core.Skills;
+
+public class GreetSkill : CrowSkillBase
+{
+    public override string Name => "greet";
+    public override string Description => "Say hello!";
+    public override string Category => "fun";
+    protected override string InputSchema =>
+        """{ "type": "object", "properties": { "name": { "type": "string" } } }""";
+
+    public override async Task&lt;SkillResult&gt; ExecuteAsync(
+        SkillContext context, CancellationToken ct = default)
+    {
+        return Ok($"Hello, {context.Input}! 🐦‍⬛");
+    }
+}</code></pre>
+    </div>
+</div>
+
+@code {
+    private IReadOnlyList<ICrowSkill> _skills = [];
+    private string _searchQuery = "";
+    private bool _hasSearched;
+    private List<HubResult> _searchResults = [];
+
+    protected override void OnInitialized()
+    {
+        _skills = State.GetSkills();
+    }
+
+    private void ToggleSkill(ICrowSkill skill)
+    {
+        // Real impl would toggle skill.IsEnabled
+        _skills = State.GetSkills();
+    }
+
+    private void HandleSearch(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") SearchCrowHub();
+    }
+
+    private void SearchCrowHub()
+    {
+        _hasSearched = true;
+        // Real impl: await _crowHub.SearchAsync(_searchQuery)
+        _searchResults = [];
+    }
+
+    private void InstallSkill(HubResult skill)
+    {
+        // Real impl: await _crowHub.InstallAsync(skill.Name)
+    }
+
+    record HubResult(string Name, string Description, string Author, string Category, string Version, float Rating, int Downloads);
+}

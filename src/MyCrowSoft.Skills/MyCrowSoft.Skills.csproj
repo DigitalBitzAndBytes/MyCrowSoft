@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>MyCrowSoft.Skills</RootNamespace>
+    <PackageId>MyCrowSoft.Skills</PackageId>
+    <Description>Bundled skills for MyCrowSoft — Gmail, Calendar, Cron, Sessions, GitHub, Coding Agent.</Description>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Octokit" Version="13.0.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MyCrowSoft.Core\MyCrowSoft.Core.csproj" />
+  </ItemGroup>
+</Project>

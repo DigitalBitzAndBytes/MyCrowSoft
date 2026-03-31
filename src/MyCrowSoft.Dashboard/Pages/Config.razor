@@ -1,0 +1,122 @@
+@page "/config"
+@inject DashboardState State
+
+<div class="page-header">
+    <h1>Configuration</h1>
+    <span class="subtitle">@State.Config.Home/mycrowsoft.json</span>
+</div>
+
+<!-- Agent Config -->
+<div class="card">
+    <div class="card-header">
+        <h2>Agent</h2>
+    </div>
+    <div class="card-body">
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Name</label>
+                <input type="text" class="text-input" value="@State.Config.Agent.Name" readonly />
+            </div>
+            <div class="form-group">
+                <label>Model</label>
+                <input type="text" class="text-input" value="@State.Config.Agent.Model" readonly />
+            </div>
+            <div class="form-group">
+                <label>Max Tokens</label>
+                <input type="number" class="text-input" value="@State.Config.Agent.MaxTokens" readonly />
+            </div>
+            <div class="form-group">
+                <label>Temperature</label>
+                <input type="number" class="text-input" value="@State.Config.Agent.Temperature" step="0.1" readonly />
+            </div>
+            <div class="form-group">
+                <label>Thinking Level</label>
+                <select class="select-input" disabled>
+                    @foreach (var level in Enum.GetValues<ThinkingLevel>())
+                    {
+                        <option value="@level" selected="@(level == State.Config.Agent.ThinkingLevel)">@level</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Fallback Model</label>
+                <input type="text" class="text-input" value="@(State.Config.Agent.FallbackModel ?? "none")" readonly />
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Gateway Config -->
+<div class="card">
+    <div class="card-header">
+        <h2>Gateway</h2>
+    </div>
+    <div class="card-body">
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Port</label>
+                <input type="number" class="text-input" value="@State.Config.Gateway.Port" readonly />
+            </div>
+            <div class="form-group">
+                <label>Bind</label>
+                <input type="text" class="text-input" value="@State.Config.Gateway.Bind" readonly />
+            </div>
+            <div class="form-group">
+                <label>Auth Mode</label>
+                <input type="text" class="text-input" value="@State.Config.Gateway.Auth.Mode" readonly />
+            </div>
+            <div class="form-group">
+                <label>Tailscale</label>
+                <input type="text" class="text-input"
+                       value="@(State.Config.Gateway.Tailscale?.Mode.ToString() ?? "Off")" readonly />
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Paths -->
+<div class="card">
+    <div class="card-header">
+        <h2>Paths</h2>
+    </div>
+    <div class="card-body">
+        <div class="path-list">
+            <div class="path-row">
+                <span class="path-label">Home</span>
+                <code class="path-value">@State.Config.Home</code>
+            </div>
+            <div class="path-row">
+                <span class="path-label">Workspace</span>
+                <code class="path-value">@State.Config.Workspace</code>
+            </div>
+            <div class="path-row">
+                <span class="path-label">Credentials</span>
+                <code class="path-value">@State.Config.Credentials</code>
+            </div>
+            <div class="path-row">
+                <span class="path-label">Config File</span>
+                <code class="path-value">@State.Config.Home/mycrowsoft.json</code>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Raw JSON -->
+<div class="card">
+    <div class="card-header">
+        <h2>Raw Config (JSON)</h2>
+    </div>
+    <div class="card-body">
+        <pre class="code-block"><code>@_configJson</code></pre>
+    </div>
+</div>
+
+@code {
+    private string _configJson = "";
+
+    protected override void OnInitialized()
+    {
+        _configJson = System.Text.Json.JsonSerializer.Serialize(State.Config,
+            new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+    }
+}

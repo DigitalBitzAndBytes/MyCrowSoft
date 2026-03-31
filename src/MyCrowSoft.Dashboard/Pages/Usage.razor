@@ -1,0 +1,118 @@
+@page "/usage"
+@inject DashboardState State
+
+<div class="page-header">
+    <h1>Usage</h1>
+    <span class="subtitle">Token & cost tracking</span>
+</div>
+
+<!-- Summary Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-value">@_totalTokens.ToString("N0")</div>
+        <div class="stat-label">Total Tokens</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">@_totalInput.ToString("N0")</div>
+        <div class="stat-label">Input Tokens</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">@_totalOutput.ToString("N0")</div>
+        <div class="stat-label">Output Tokens</div>
+    </div>
+    <div class="stat-card accent">
+        <div class="stat-value">$@_totalCost.ToString("F4")</div>
+        <div class="stat-label">Estimated Cost</div>
+    </div>
+</div>
+
+<!-- Per-Session Breakdown -->
+<div class="card">
+    <div class="card-header">
+        <h2>Per-Session Usage</h2>
+    </div>
+    <div class="card-body">
+        @if (_usage.Any())
+        {
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Session</th>
+                        <th>Input Tokens</th>
+                        <th>Output Tokens</th>
+                        <th>Total</th>
+                        <th>Requests</th>
+                        <th>Cost</th>
+                        <th>Bar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var (sessionId, u) in _usage.OrderByDescending(kv => kv.Value.TotalTokens))
+                    {
+                        var pct = _totalTokens > 0 ? (double)u.TotalTokens / _totalTokens * 100 : 0;
+                        <tr>
+                            <td class="mono">@sessionId</td>
+                            <td class="mono">@u.TotalInputTokens.ToString("N0")</td>
+                            <td class="mono">@u.TotalOutputTokens.ToString("N0")</td>
+                            <td class="mono">@u.TotalTokens.ToString("N0")</td>
+                            <td>@u.RequestCount</td>
+                            <td class="mono">$@u.EstimatedCostUsd.ToString("F4")</td>
+                            <td>
+                                <div class="usage-bar">
+                                    <div class="usage-fill" style="width: @pct.ToString("F1")%"></div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <p class="empty-state">No usage data yet. Start chatting to see stats here.</p>
+        }
+    </div>
+</div>
+
+<!-- Context Window Visualization -->
+<div class="card">
+    <div class="card-header">
+        <h2>Context Window</h2>
+    </div>
+    <div class="card-body">
+        @foreach (var session in State.GetSessions().Take(5))
+        {
+            var history = session.GetHistory();
+            var estTokens = history.Sum(m => m.Content.Length) / 3.5;
+            var contextWindow = TokenCounter.GetContextWindow(State.Config.Agent.Model);
+            var pct = Math.Min(100, estTokens / contextWindow * 100);
+            var color = pct > 80 ? "danger" : pct > 50 ? "warning" : "ok";
+
+            <div class="context-row">
+                <span class="context-label">@session.SessionId</span>
+                <div class="context-bar">
+                    <div class="context-fill @color" style="width: @pct.ToString("F1")%"></div>
+                </div>
+                <span class="context-pct">@pct.ToString("F0")%</span>
+                <span class="context-detail">~@((int)estTokens)/@contextWindow.ToString("N0")</span>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private IReadOnlyDictionary<string, UsageSummary> _usage = new Dictionary<string, UsageSummary>();
+    private int _totalTokens;
+    private int _totalInput;
+    private int _totalOutput;
+    private double _totalCost;
+
+    protected override void OnInitialized()
+    {
+        _usage = State.GetAllUsage();
+        _totalTokens = _usage.Values.Sum(u => u.TotalTokens);
+        _totalInput = _usage.Values.Sum(u => u.TotalInputTokens);
+        _totalOutput = _usage.Values.Sum(u => u.TotalOutputTokens);
+        _totalCost = _usage.Values.Sum(u => u.EstimatedCostUsd);
+    }
+}

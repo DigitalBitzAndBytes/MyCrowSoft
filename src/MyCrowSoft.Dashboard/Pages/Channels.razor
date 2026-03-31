@@ -1,0 +1,139 @@
+@page "/channels"
+@inject DashboardState State
+@implements IDisposable
+
+<div class="page-header">
+    <h1>Channels</h1>
+    <span class="subtitle">@_channels.Count(c => c.IsConnected) of @_channels.Count connected</span>
+</div>
+
+<div class="channel-grid">
+    @foreach (var ch in _channels)
+    {
+        <div class="channel-card @(ch.IsConnected ? "connected" : "disconnected")">
+            <div class="channel-icon">
+                @(ch.ChannelId switch {
+                    "telegram" => "✈️",
+                    "discord" => "🎮",
+                    "slack" => "💼",
+                    "whatsapp" => "📱",
+                    "signal" => "🔒",
+                    "imessage" => "🍎",
+                    "teams" => "🏢",
+                    "webchat" => "🌐",
+                    _ => "📡"
+                })
+            </div>
+            <div class="channel-info">
+                <h3>@ch.ChannelId</h3>
+                <span class="badge @(ch.IsConnected ? "badge-ok" : "badge-err")">
+                    @(ch.IsConnected ? "Online" : "Offline")
+                </span>
+            </div>
+            <div class="channel-stats">
+                <div class="stat-row">
+                    <span class="stat-key">Sent</span>
+                    <span class="stat-val">@ch.MessagesSent</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-key">Received</span>
+                    <span class="stat-val">@ch.MessagesReceived</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-key">Last Activity</span>
+                    <span class="stat-val">@(ch.LastMessageAt?.ToString("MMM dd HH:mm") ?? "Never")</span>
+                </div>
+                @if (ch.Error is not null)
+                {
+                    <div class="stat-row error">
+                        <span class="stat-key">Error</span>
+                        <span class="stat-val">@ch.Error</span>
+                    </div>
+                }
+            </div>
+            <div class="channel-actions">
+                @if (ch.IsConnected)
+                {
+                    <button class="btn btn-sm btn-secondary">Disconnect</button>
+                }
+                else
+                {
+                    <button class="btn btn-sm btn-primary">Connect</button>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Pairing Codes -->
+<div class="card">
+    <div class="card-header">
+        <h2>Pending Pairing Codes</h2>
+    </div>
+    <div class="card-body">
+        @if (_pendingPairings.Any())
+        {
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Channel</th>
+                        <th>Sender</th>
+                        <th>Code</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in _pendingPairings)
+                    {
+                        <tr>
+                            <td>@p.Channel</td>
+                            <td>@p.SenderId</td>
+                            <td class="mono pairing-code">@p.Code</td>
+                            <td>
+                                <button class="btn btn-sm btn-primary" @onclick="() => ApprovePairing(p)">Approve</button>
+                                <button class="btn btn-sm btn-secondary" @onclick="() => DenyPairing(p)">Deny</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <p class="empty-state">No pending pairing requests.</p>
+        }
+    </div>
+</div>
+
+@code {
+    private IReadOnlyList<ChannelStatus> _channels = [];
+    private List<PendingPairing> _pendingPairings = [];
+    private System.Threading.Timer? _timer;
+
+    protected override void OnInitialized()
+    {
+        Refresh();
+        _timer = new System.Threading.Timer(_ => InvokeAsync(Refresh), null, 3000, 3000);
+    }
+
+    private void Refresh()
+    {
+        _channels = State.GetChannelStatuses();
+        StateHasChanged();
+    }
+
+    private void ApprovePairing(PendingPairing p)
+    {
+        _pendingPairings.Remove(p);
+        // Real impl: await _security.ApprovePairingAsync(p.Channel, p.Code);
+    }
+
+    private void DenyPairing(PendingPairing p)
+    {
+        _pendingPairings.Remove(p);
+    }
+
+    public void Dispose() => _timer?.Dispose();
+
+    record PendingPairing(string Channel, string SenderId, string Code);
+}

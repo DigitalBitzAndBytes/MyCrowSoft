@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>MyCrowSoft.Channels</RootNamespace>
+    <PackageId>MyCrowSoft.Channels</PackageId>
+    <Description>Channel implementations for MyCrowSoft — Telegram, Discord, Slack, WhatsApp, Signal, iMessage, Teams, WebChat.</Description>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Telegram.Bot" Version="22.9.0" />
+    <PackageReference Include="Discord.Net" Version="3.16.0" />
+    <PackageReference Include="SlackNet" Version="0.13.0" />
+    <PackageReference Include="Microsoft.Bot.Builder.Integration.AspNet.Core" Version="4.22.9" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MyCrowSoft.Core\MyCrowSoft.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Include wa-bridge Node.js sidecar for WhatsApp -->
+    <Content Include="WhatsApp\wa-bridge\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

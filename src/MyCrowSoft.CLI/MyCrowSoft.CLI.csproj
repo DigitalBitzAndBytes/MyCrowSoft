@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+  <OutputType>Exe</OutputType>
+  <RootNamespace>MyCrowSoft.CLI</RootNamespace>
+  <PackageId>mycrowsoft</PackageId>
+  <Description>MyCrowSoft CLI — personal AI assistant you run on your own devices. Install: dotnet tool install -g mycrowsoft</Description>
+  <PackAsTool>true</PackAsTool>
+  <ToolCommandName>mycrowsoft</ToolCommandName>
+  <IsPackable>true</IsPackable>
+    <!-- Self-contained publish defaults (activated when a RuntimeIdentifier is specified, e.g. -r linux-x64) -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+</PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" Version="2.0.0-beta4.22272.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MyCrowSoft.Core\MyCrowSoft.Core.csproj" />
+    <ProjectReference Include="..\MyCrowSoft.Gateway\MyCrowSoft.Gateway.csproj" />
+    <ProjectReference Include="..\MyCrowSoft.Channels\MyCrowSoft.Channels.csproj" />
+    <ProjectReference Include="..\MyCrowSoft.Tools\MyCrowSoft.Tools.csproj" />
+    <ProjectReference Include="..\MyCrowSoft.Dashboard\MyCrowSoft.Dashboard.csproj" />
+  </ItemGroup>
+</Project>
